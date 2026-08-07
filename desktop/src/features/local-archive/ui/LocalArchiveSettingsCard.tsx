@@ -16,6 +16,7 @@ import {
   KIND_AGENT_TURN_METRIC,
 } from "@/shared/constants/kinds";
 import { useChannelsQuery } from "@/features/channels/hooks";
+import { LabelComposer } from "@/features/labels/ui/LabelComposer";
 import { useIdentityQuery } from "@/shared/api/hooks";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -623,6 +624,15 @@ export function LocalArchiveSettingsCard() {
               </SettingsOptionRow>
             </SettingsOptionGroup>
           )}
+        </div>
+
+        {/* Composing labels lives here for now because this is where you can
+            watch one land: subscribe a channel to kind:1985 above, publish
+            below, and the archive picks it up. A message context menu or a
+            profile is the better home once the flow is proven — the composer
+            takes its subject as a prop precisely so moving it costs nothing. */}
+        <div className="mt-10">
+          <LabelComposer />
         </div>
       </div>
     </section>
