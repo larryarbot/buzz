@@ -12,6 +12,7 @@ mod huddle;
 mod identity_storage;
 mod initial_window;
 mod key_backup;
+mod labels;
 mod linux_media;
 #[cfg(target_os = "macos")]
 mod macos_notifications;
@@ -834,6 +835,7 @@ pub fn run() {
             grant_approval,
             deny_approval,
             publish_note,
+            publish_label,
             get_contact_list,
             set_contact_list,
             get_notes_timeline,

@@ -69,6 +69,47 @@ pub async fn publish_note(
     submit_event(builder, &state).await
 }
 
+/// Publish a NIP-32 label (kind:1985) about an event or a pubkey.
+///
+/// `target_kind` is `"event"` or `"pubkey"` and decides whether the target is
+/// written as an `e` or a `p` tag. It is explicit rather than inferred, because
+/// an event id and a pubkey are both 64 hex characters — guessing would silently
+/// label the wrong thing.
+#[tauri::command]
+pub async fn publish_label(
+    target_kind: String,
+    target: String,
+    namespace: String,
+    value: String,
+    channel_id: Option<String>,
+    content: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<SubmitEventResponse, String> {
+    let target = match target_kind.as_str() {
+        "event" => crate::labels::LabelTarget::Event(
+            EventId::from_hex(&target).map_err(|e| format!("invalid target event id: {e}"))?,
+        ),
+        "pubkey" => crate::labels::LabelTarget::Pubkey(target),
+        other => {
+            return Err(format!(
+                "unknown label target kind {other:?} — expected \"event\" or \"pubkey\""
+            ))
+        }
+    };
+    let channel = channel_id
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| uuid::Uuid::parse_str(&s).map_err(|e| format!("invalid channel id: {e}")))
+        .transpose()?;
+    let builder = crate::labels::build_label(
+        &target,
+        &namespace,
+        &value,
+        channel,
+        content.as_deref().unwrap_or(""),
+    )?;
+    submit_event(builder, &state).await
+}
+
 /// Fetch a user's NIP-02 contact list (kind:3).
 #[tauri::command]
 pub async fn get_contact_list(

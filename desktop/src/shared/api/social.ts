@@ -124,6 +124,40 @@ export async function publishNote(
   };
 }
 
+/** What a NIP-32 label is about. An event id and a pubkey are both 64 hex
+ *  characters, so this is explicit rather than sniffed from the string. */
+export type LabelTargetKind = "event" | "pubkey";
+
+/**
+ * Publish a NIP-32 label (kind:1985).
+ *
+ * `channelId` adds the `#h` scope. Omit it for a community-global label — but
+ * note a channel-scoped archive subscription will not match a label published
+ * without it, which looks like the relay dropping the write.
+ */
+export async function publishLabel(input: {
+  targetKind: LabelTargetKind;
+  target: string;
+  namespace: string;
+  value: string;
+  channelId?: string | null;
+  content?: string | null;
+}): Promise<PublishNoteResult> {
+  const raw = await invokeTauri<RawPublishNoteResult>("publish_label", {
+    targetKind: input.targetKind,
+    target: input.target,
+    namespace: input.namespace,
+    value: input.value,
+    channelId: input.channelId ?? null,
+    content: input.content ?? null,
+  });
+  return {
+    eventId: raw.event_id,
+    accepted: raw.accepted,
+    message: raw.message,
+  };
+}
+
 export async function getContactList(
   pubkey: string,
 ): Promise<ContactListResponse> {

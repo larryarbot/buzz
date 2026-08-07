@@ -26,11 +26,11 @@ const MAX_EMOJI_CHARS: usize = 64;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-fn tag(parts: Vec<&str>) -> Result<Tag, String> {
+pub(crate) fn tag(parts: Vec<&str>) -> Result<Tag, String> {
     Tag::parse(parts).map_err(|e| format!("invalid tag: {e}"))
 }
 
-fn check_content(content: &str) -> Result<(), String> {
+pub(crate) fn check_content(content: &str) -> Result<(), String> {
     if content.len() > MAX_CONTENT_BYTES {
         return Err(format!(
             "content exceeds maximum size of {} bytes (got {})",
@@ -127,7 +127,7 @@ fn emoji_tags(emoji_tags: &[Vec<String>], tags: &mut Vec<Tag>) -> Result<(), Str
 }
 
 /// Validate a hex pubkey is exactly 64 hex characters.
-fn check_pubkey(pubkey: &str) -> Result<(), String> {
+pub(crate) fn check_pubkey(pubkey: &str) -> Result<(), String> {
     if pubkey.len() != 64 || !pubkey.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(format!(
             "pubkey must be a 64-character hex string (got {} chars)",
