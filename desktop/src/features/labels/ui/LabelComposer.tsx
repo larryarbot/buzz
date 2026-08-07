@@ -31,6 +31,9 @@ export type LabelComposerProps = {
   defaultChannelId?: string;
   /** Suggested namespaces, most-likely first. */
   namespaceSuggestions?: string[];
+  /** Drop the section header — for dialogs, which already have a title and
+   *  cannot spare the vertical space. */
+  compact?: boolean;
   onPublished?: (eventId: string) => void;
 };
 
@@ -47,6 +50,7 @@ export function LabelComposer({
   defaultChannelId,
   namespaceSuggestions = DEFAULT_NAMESPACES,
   onPublished,
+  compact = false,
 }: LabelComposerProps) {
   const { data: channels } = useChannelsQuery();
   const [targetKind, setTargetKind] = React.useState<LabelTargetKind>(
@@ -105,10 +109,12 @@ export function LabelComposer({
 
   return (
     <div>
-      <SettingsSectionHeader
-        title="Publish a label"
-        description="NIP-32 (kind:1985). A namespaced claim about an event or a person, signed by you."
-      />
+      {compact ? null : (
+        <SettingsSectionHeader
+          title="Publish a label"
+          description="NIP-32 (kind:1985). A namespaced claim about an event or a person, signed by you."
+        />
+      )}
       <SettingsOptionGroup>
         <SettingsOptionRow>
           <div className="min-w-0 flex-1">
@@ -129,7 +135,7 @@ export function LabelComposer({
             <div className="flex items-center gap-2">
               <select
                 aria-label="Target kind"
-                className="h-9 rounded-md border bg-background px-2 text-sm"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                 value={targetKind}
                 onChange={(e) =>
                   setTargetKind(e.target.value as LabelTargetKind)
@@ -142,7 +148,7 @@ export function LabelComposer({
                 id="label-subject"
                 aria-label="Target id"
                 placeholder="64-character hex"
-                className="w-[22rem] font-mono text-xs"
+                className="w-[22rem] border-input font-mono text-xs"
                 value={targetValue}
                 onChange={(e) => setTargetValue(e.target.value)}
               />
@@ -164,7 +170,7 @@ export function LabelComposer({
             id="label-namespace"
             aria-label="Namespace"
             list="label-namespace-suggestions"
-            className="w-[18rem] font-mono text-xs"
+            className="w-[18rem] border-input font-mono text-xs"
             value={namespace}
             onChange={(e) => setNamespace(e.target.value)}
           />
@@ -187,7 +193,7 @@ export function LabelComposer({
           <Input
             id="label-value"
             aria-label="Label value"
-            className="w-[18rem]"
+            className="w-[18rem] border-input"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
@@ -207,7 +213,7 @@ export function LabelComposer({
           <select
             id="label-channel"
             aria-label="Channel"
-            className="h-9 rounded-md border bg-background px-2 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
             value={channelId}
             onChange={(e) => setChannelId(e.target.value)}
           >
