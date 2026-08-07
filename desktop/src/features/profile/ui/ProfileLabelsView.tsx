@@ -42,7 +42,7 @@ export function ProfileLabelsView({
     if (!pubkey) return;
     setLoading(true);
     try {
-      setLabels(await getLabels(pubkey));
+      setLabels(await getLabels({ targetKind: "pubkey", target: pubkey }));
     } catch (e) {
       // A relay that does not know kind:1985 answers this query with an empty
       // result rather than an error, so a failure here is a transport problem,

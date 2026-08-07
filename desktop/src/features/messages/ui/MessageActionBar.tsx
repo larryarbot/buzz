@@ -3,6 +3,7 @@ import {
   BellRing,
   Clock,
   Copy,
+  Tag as TagIcon,
   CornerUpLeft,
   EllipsisVertical,
   Flag,
@@ -37,6 +38,7 @@ import { rewriteRelayUrl } from "@/shared/lib/mediaUrl";
 import { KIND_HUDDLE_STARTED } from "@/shared/constants/kinds";
 import { Button } from "@/shared/ui/button";
 import { DeleteMessageConfirmDialog } from "./DeleteMessageConfirmDialog";
+import { LabelMessageDialog } from "@/features/messages/ui/LabelMessageDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -84,6 +86,7 @@ function MoreActionsMenu({
 }) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isReportDialogOpen, setIsReportDialogOpen] = React.useState(false);
+  const [isLabelDialogOpen, setIsLabelDialogOpen] = React.useState(false);
   // Set true the moment the user picks "Edit message". The
   // `onCloseAutoFocus` handler on `DropdownMenuContent` reads it to
   // suppress Radix's default focus-restoration (which would yank focus
@@ -100,6 +103,10 @@ function MoreActionsMenu({
   // A report needs a real, delivered event to target and a known author to
   // name in the NIP-56 `p` tag. Pending sends and system huddle rows have
   // neither, so the entry is hidden for them.
+  // A label targets a delivered event, so a pending (not-yet-acked) message has
+  // nothing stable to point at — its id can still change.
+  const canLabel = !message.pending && Boolean(message.id);
+
   const canReport =
     !message.pending &&
     message.kind !== KIND_HUDDLE_STARTED &&
@@ -231,7 +238,19 @@ function MoreActionsMenu({
             </DropdownMenuItem>
           ) : null}
 
-          {canReport || onDelete ? <DropdownMenuSeparator /> : null}
+          {canLabel || canReport || onDelete ? <DropdownMenuSeparator /> : null}
+
+          {canLabel ? (
+            <DropdownMenuItem
+              data-testid={`label-message-${message.id}`}
+              onClick={() => {
+                setIsLabelDialogOpen(true);
+              }}
+            >
+              <TagIcon className="h-4 w-4" />
+              Label message…
+            </DropdownMenuItem>
+          ) : null}
 
           {canReport ? (
             <DropdownMenuItem
@@ -272,6 +291,16 @@ function MoreActionsMenu({
           onConfirm={() => onDelete(message)}
           onOpenChange={setIsDeleteDialogOpen}
           open={isDeleteDialogOpen}
+        />
+      ) : null}
+
+      {canLabel ? (
+        <LabelMessageDialog
+          channelId={channelId}
+          eventId={message.id}
+          onOpenChange={setIsLabelDialogOpen}
+          open={isLabelDialogOpen}
+          preview={(message.content ?? "").slice(0, 60)}
         />
       ) : null}
 
