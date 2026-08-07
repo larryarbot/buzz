@@ -300,7 +300,7 @@ function MoreActionsMenu({
           eventId={message.id}
           onOpenChange={setIsLabelDialogOpen}
           open={isLabelDialogOpen}
-          preview={(message.content ?? "").slice(0, 60)}
+          preview={(message.body ?? "").slice(0, 60)}
         />
       ) : null}
 
