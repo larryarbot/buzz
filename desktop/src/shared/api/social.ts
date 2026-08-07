@@ -176,14 +176,21 @@ type RawLabelInfo = {
   value: string;
 };
 
-/** Labels whose subject is `subject` (a 64-char hex pubkey), newest first. */
-export async function getLabels(
-  subject: string,
-  limit?: number,
-): Promise<LabelInfo[]> {
+/**
+ * Labels about a pubkey (`#p`) or an event (`#e`), newest first.
+ *
+ * `targetKind` mirrors {@link publishLabel} — both ids are 64 hex characters, so
+ * inferring which one you meant would quietly answer a different question.
+ */
+export async function getLabels(input: {
+  targetKind: LabelTargetKind;
+  target: string;
+  limit?: number;
+}): Promise<LabelInfo[]> {
   const raw = await invokeTauri<RawLabelInfo[]>("get_labels", {
-    subject,
-    limit: limit ?? null,
+    targetKind: input.targetKind,
+    target: input.target,
+    limit: input.limit ?? null,
   });
   return raw
     .map((r) => ({

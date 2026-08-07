@@ -110,25 +110,40 @@ pub async fn publish_label(
     submit_event(builder, &state).await
 }
 
-/// Fetch NIP-32 labels (kind:1985) whose subject is `subject`.
+/// Fetch NIP-32 labels (kind:1985) about a pubkey or an event.
+///
+/// `target_kind` selects the tag to filter on — `#p` for a person, `#e` for an
+/// event — and mirrors `publish_label`. It is explicit for the same reason:
+/// both ids are 64 hex characters, so inferring would quietly answer a different
+/// question than the one asked.
 ///
 /// `kinds` is explicit because an open-ended filter trips the relay's p-gate and
 /// comes back 403 — a kindless filter could match gift wraps, so the relay treats
 /// it as a request for someone else's private events.
 #[tauri::command]
 pub async fn get_labels(
-    subject: String,
+    target_kind: String,
+    target: String,
     limit: Option<u32>,
     state: State<'_, AppState>,
 ) -> Result<Vec<crate::labels::LabelInfo>, String> {
-    if subject.len() != 64 || !subject.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err("subject must be a 64-character hex pubkey".to_string());
+    if target.len() != 64 || !target.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("target must be a 64-character hex id".to_string());
     }
+    let tag = match target_kind.as_str() {
+        "pubkey" => "#p",
+        "event" => "#e",
+        other => {
+            return Err(format!(
+                "unknown label target kind {other:?} — expected \"event\" or \"pubkey\""
+            ))
+        }
+    };
     let events = query_relay(
         &state,
         &[serde_json::json!({
             "kinds": [1985],
-            "#p": [subject],
+            tag: [target],
             "limit": limit.unwrap_or(50).min(200),
         })],
     )
