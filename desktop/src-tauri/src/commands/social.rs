@@ -110,6 +110,32 @@ pub async fn publish_label(
     submit_event(builder, &state).await
 }
 
+/// Fetch NIP-32 labels (kind:1985) whose subject is `subject`.
+///
+/// `kinds` is explicit because an open-ended filter trips the relay's p-gate and
+/// comes back 403 — a kindless filter could match gift wraps, so the relay treats
+/// it as a request for someone else's private events.
+#[tauri::command]
+pub async fn get_labels(
+    subject: String,
+    limit: Option<u32>,
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::labels::LabelInfo>, String> {
+    if subject.len() != 64 || !subject.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("subject must be a 64-character hex pubkey".to_string());
+    }
+    let events = query_relay(
+        &state,
+        &[serde_json::json!({
+            "kinds": [1985],
+            "#p": [subject],
+            "limit": limit.unwrap_or(50).min(200),
+        })],
+    )
+    .await?;
+    Ok(crate::labels::labels_from_events(&events))
+}
+
 /// Fetch a user's NIP-02 contact list (kind:3).
 #[tauri::command]
 pub async fn get_contact_list(

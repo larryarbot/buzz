@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ProfileLabelsView } from "@/features/profile/ui/ProfileLabelsView";
 import {
   ArrowUpRight,
   ChevronDown,
@@ -313,8 +314,14 @@ export function ProfileSummaryView({
             : undefined,
       });
     }
+    // Labels are about a pubkey, so the tab needs one and nothing else. No
+    // count: it would require querying the relay just to render a tab bar.
+    if (pubkey) {
+      items.push({ id: "labels", label: "Labels" });
+    }
     return items;
   }, [
+    pubkey,
     channelCount,
     channelsLoading,
     memoriesLoading,
@@ -467,6 +474,13 @@ export function ProfileSummaryView({
               agentPubkey={pubkey}
               variant="embedded"
               viewerIsOwner={isOwner}
+            />
+          ) : null}
+          {activeTab === "labels" && pubkey ? (
+            <ProfileLabelsView
+              defaultChannelId={callerChannelId ?? undefined}
+              displayName={displayName}
+              pubkey={pubkey}
             />
           ) : null}
         </section>

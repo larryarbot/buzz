@@ -7,12 +7,69 @@
 //! operation, and they are the one kind whose tag layout a reader must be able
 //! to trust exactly.
 
-use nostr::{EventBuilder, EventId, Kind};
+use nostr::{Event, EventBuilder, EventId, Kind};
+use serde::Serialize;
 use uuid::Uuid;
 
 use buzz_core_pkg::kind::KIND_LABEL;
 
 use crate::events::{check_content, check_pubkey, tag};
+
+/// A label flattened for display: the `L`/`l` pair lifted out of the tags.
+///
+/// The UI should not have to re-derive NIP-32 tag semantics — in particular
+/// that `l`'s third element is the namespace mark, not a second value.
+#[derive(Debug, Serialize)]
+pub struct LabelInfo {
+    pub id: String,
+    /// Who signed the label. The claim is only ever as good as this key.
+    pub author: String,
+    pub created_at: u64,
+    pub namespace: String,
+    pub value: String,
+}
+
+/// Flatten kind:1985 events into [`LabelInfo`], dropping any that are not
+/// actually labels.
+///
+/// A kind:1985 event with no `l` tag is malformed under NIP-32 and is skipped
+/// rather than rendered as an empty row — showing a blank claim would imply
+/// something was said when nothing was.
+pub fn labels_from_events(events: &[Event]) -> Vec<LabelInfo> {
+    events
+        .iter()
+        .filter(|e| e.kind.as_u16() as u32 == KIND_LABEL)
+        .filter_map(|e| {
+            let l = e
+                .tags
+                .iter()
+                .map(|t| t.clone().to_vec())
+                .find(|t| t.first().map(String::as_str) == Some("l"))?;
+            let value = l.get(1)?.clone();
+            if value.is_empty() {
+                return None;
+            }
+            // Prefer the mark on the `l` tag: NIP-32 requires it to match an `L`
+            // in the same event, and it is unambiguous even when several
+            // namespaces are present.
+            let namespace = l.get(2).cloned().unwrap_or_else(|| {
+                e.tags
+                    .iter()
+                    .map(|t| t.clone().to_vec())
+                    .find(|t| t.first().map(String::as_str) == Some("L"))
+                    .and_then(|t| t.get(1).cloned())
+                    .unwrap_or_default()
+            });
+            Some(LabelInfo {
+                id: e.id.to_hex(),
+                author: e.pubkey.to_hex(),
+                created_at: e.created_at.as_secs(),
+                namespace,
+                value,
+            })
+        })
+        .collect()
+}
 
 /// What a label is about.
 ///
@@ -185,5 +242,54 @@ mod tests {
             build_label(&LabelTarget::Pubkey("z".repeat(64)), "ns", "v", None, "").is_err(),
             "non-hex pubkey"
         );
+    }
+
+    fn signed(tags: Vec<Vec<&str>>) -> Event {
+        let mut b = EventBuilder::new(Kind::Custom(KIND_LABEL as u16), "");
+        for t in tags {
+            b = b.tag(nostr::Tag::parse(t).expect("tag"));
+        }
+        b.sign_with_keys(&Keys::generate()).expect("sign")
+    }
+
+    /// The namespace comes from the mark on the `l` tag, not from whichever `L`
+    /// happens to be first. With several namespaces present those differ, and
+    /// picking the wrong one misattributes the claim to another vocabulary.
+    #[test]
+    fn flattening_prefers_the_mark_on_the_l_tag() {
+        let ev = signed(vec![
+            vec!["L", "com.example.other"],
+            vec!["L", "org.n2n.receipt"],
+            vec!["l", "completed", "org.n2n.receipt"],
+            vec!["p", ALICE_HEX],
+        ]);
+        let out = labels_from_events(&[ev]);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].value, "completed");
+        assert_eq!(
+            out[0].namespace, "org.n2n.receipt",
+            "must use the l-tag mark, not the first L tag"
+        );
+    }
+
+    /// Falls back to `L` only when the mark is absent — NIP-32 allows a bare `l`.
+    #[test]
+    fn flattening_falls_back_to_the_l_uppercase_tag() {
+        let ev = signed(vec![
+            vec!["L", "org.n2n.receipt"],
+            vec!["l", "completed"],
+            vec!["p", ALICE_HEX],
+        ]);
+        let out = labels_from_events(&[ev]);
+        assert_eq!(out[0].namespace, "org.n2n.receipt");
+    }
+
+    /// A kind:1985 with no usable `l` is malformed. Skipping beats rendering a
+    /// blank row, which would imply a claim was made when none was.
+    #[test]
+    fn flattening_drops_labels_with_no_value() {
+        let no_l = signed(vec![vec!["L", "ns"], vec!["p", ALICE_HEX]]);
+        let empty = signed(vec![vec!["l", ""], vec!["p", ALICE_HEX]]);
+        assert!(labels_from_events(&[no_l, empty]).is_empty());
     }
 }
