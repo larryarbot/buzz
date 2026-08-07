@@ -25,6 +25,7 @@ import {
   SettingsOptionRow,
 } from "@/features/settings/ui/SettingsOptionGroup";
 import { SettingsSectionHeader } from "@/features/settings/ui/SettingsSectionHeader";
+import { ArchiveViewerCard } from "./ArchiveViewerCard";
 import { setExplicitAgentMetricArchiveChoice } from "../agentMetricArchivePreference";
 import { setExplicitObserverArchiveChoice } from "../observerArchivePreference";
 
@@ -623,6 +624,13 @@ export function LocalArchiveSettingsCard() {
               </SettingsOptionRow>
             </SettingsOptionGroup>
           )}
+        </div>
+
+        {/* The archive was write-only from the UI until this: events went into
+            SQLite and nothing displayed them, so "did that work?" could only be
+            answered at an sqlite3 prompt. */}
+        <div className="mt-10">
+          <ArchiveViewerCard />
         </div>
       </div>
     </section>
