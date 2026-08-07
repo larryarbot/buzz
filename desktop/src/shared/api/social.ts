@@ -158,6 +158,44 @@ export async function publishLabel(input: {
   };
 }
 
+/** A NIP-32 label with its `L`/`l` pair already lifted out of the tags. */
+export type LabelInfo = {
+  id: string;
+  /** Who signed it. The claim is only ever as good as this key. */
+  author: string;
+  createdAt: number;
+  namespace: string;
+  value: string;
+};
+
+type RawLabelInfo = {
+  id: string;
+  author: string;
+  created_at: number;
+  namespace: string;
+  value: string;
+};
+
+/** Labels whose subject is `subject` (a 64-char hex pubkey), newest first. */
+export async function getLabels(
+  subject: string,
+  limit?: number,
+): Promise<LabelInfo[]> {
+  const raw = await invokeTauri<RawLabelInfo[]>("get_labels", {
+    subject,
+    limit: limit ?? null,
+  });
+  return raw
+    .map((r) => ({
+      id: r.id,
+      author: r.author,
+      createdAt: r.created_at,
+      namespace: r.namespace,
+      value: r.value,
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 export async function getContactList(
   pubkey: string,
 ): Promise<ContactListResponse> {

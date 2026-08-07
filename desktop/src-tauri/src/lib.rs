@@ -836,6 +836,7 @@ pub fn run() {
             deny_approval,
             publish_note,
             publish_label,
+            get_labels,
             get_contact_list,
             set_contact_list,
             get_notes_timeline,
