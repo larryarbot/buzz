@@ -64,7 +64,7 @@ export function LabelMessageDialog({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="flex max-h-[85vh] max-w-xl flex-col">
         <DialogHeader>
           <DialogTitle>Label this message</DialogTitle>
           <DialogDescription>
@@ -72,7 +72,7 @@ export function LabelMessageDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="-mr-2 space-y-4 overflow-y-auto pr-2">
           {labels.length > 0 ? (
             <ul className="divide-y rounded-2xl bg-muted/20">
               {labels.map((l) => (
@@ -100,6 +100,7 @@ export function LabelMessageDialog({
           )}
 
           <LabelComposer
+            compact
             defaultChannelId={channelId ?? undefined}
             onPublished={() => void refresh()}
             target={{

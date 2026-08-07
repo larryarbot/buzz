@@ -49,12 +49,32 @@ const PROFILE_PANEL_VIEWS = new Set<ProfilePanelView>(
   Object.keys(PROFILE_PANEL_VIEW_TITLES) as ProfilePanelView[],
 );
 
-const PROFILE_PANEL_TABS = new Set<ProfilePanelTab>([
+// The runtime allowlist for the `profileTab` search param.
+//
+// A `Set<ProfilePanelTab>` is NOT required to be exhaustive, so a tab added to
+// the union but forgotten here compiles, renders in the tab bar, and then
+// silently resets to "info" the moment the route round-trips it — the failure
+// looks like a blank tab body, not a missing entry in a list. The assertion
+// below makes that a compile error instead.
+const ALL_PROFILE_PANEL_TABS = [
   "info",
   "runtime",
   "channels",
   "memories",
-]);
+  "labels",
+] as const satisfies readonly ProfilePanelTab[];
+
+// Fails to compile if any ProfilePanelTab is missing from the array above.
+type MissingProfilePanelTab = Exclude<
+  ProfilePanelTab,
+  (typeof ALL_PROFILE_PANEL_TABS)[number]
+>;
+const _PROFILE_PANEL_TABS_ARE_EXHAUSTIVE: MissingProfilePanelTab extends never
+  ? true
+  : never = true;
+void _PROFILE_PANEL_TABS_ARE_EXHAUSTIVE;
+
+const PROFILE_PANEL_TABS = new Set<ProfilePanelTab>(ALL_PROFILE_PANEL_TABS);
 
 const LEGACY_PROFILE_PANEL_VIEW_ALIASES: Record<string, ProfilePanelView> = {
   model: "configuration",
