@@ -1,3 +1,8 @@
+> **This is `buzz-plus`, a fork of [block/buzz](https://github.com/block/buzz).**
+> It tracks upstream `main` and adds NIP-32 labels (kind:1985) end to end — relay,
+> composer, profile tab and message menu. See **[FORK.md](FORK.md)** for what changed
+> and why. Every feature is also open upstream as a focused branch.
+
 <h1 align="center">Buzz 🐝</h1>
 
 <p align="center">
